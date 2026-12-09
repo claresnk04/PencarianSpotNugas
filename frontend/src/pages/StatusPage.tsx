@@ -149,6 +149,12 @@ function ContributionStatusCard({ item }: { item: Contribution }) {
           Lihat di peta publik <ArrowRight size={16} />
         </Link>
       )}
+
+      {item.status === 'REVISION_NEEDED' && (
+        <Link to={`/kontribusi/${item.id}`} className="button button-primary">
+          Perbaiki dan kirim ulang <ArrowRight size={16} />
+        </Link>
+      )}
     </article>
   );
 }

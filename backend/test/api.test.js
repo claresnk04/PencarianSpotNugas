@@ -264,3 +264,37 @@ test('T10 moderasi: setujui, tolak tanpa/dengan catatan, konflik', async () => {
   const rejected = await antrean('?status=REJECTED&limit=100'); assert.ok(rejected.json.data.some((x) => x.id === b));
   assert.equal((await call('GET', '/api/v1/tempat?q=T10b')).json.data.length, 0); // ditolak tidak tampil publik
 });
+
+test('T11 revisi: USER dapat memperbaiki kontribusi REVISION_NEEDED dan mengirim ulang', async () => {
+  const created = await call('POST', '/api/v1/kontribusi', {
+    token: user,
+    body: valid({ nama_tempat: 'Kafe T11 Sebelum Revisi', foto_speedtest: undefined }),
+  });
+  assert.equal(created.status, 201);
+  const id = created.json.data.id;
+
+  const revision = await call('PATCH', `/api/v1/admin/antrean/${id}`, {
+    token: admin,
+    body: { status: 'REVISION_NEEDED', catatan_admin: 'Lengkapi alamat tempat.' },
+  });
+  assert.equal(revision.status, 200);
+  assert.equal(revision.json.data.status, 'REVISION_NEEDED');
+
+  const updated = await call('PATCH', `/api/v1/kontribusi/${id}`, {
+    token: user,
+    body: { nama_tempat: 'Kafe T11 Setelah Revisi', alamat: 'Jl. Revisi No. 11' },
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.json.data.status, 'PENDING');
+  assert.equal(updated.json.data.nama_tempat, 'Kafe T11 Setelah Revisi');
+  assert.equal(updated.json.data.alamat, 'Jl. Revisi No. 11');
+  assert.equal(updated.json.data.catatan_admin, null);
+  assert.equal(updated.json.data.diproses_pada, null);
+
+  const pending = await antrean('?status=PENDING&limit=100');
+  assert.ok(pending.json.data.some((item) => item.id === id));
+  assertErr(await call('PATCH', `/api/v1/kontribusi/${id}`, {
+    token: admin,
+    body: { nama_tempat: 'Tidak boleh' },
+  }), 404, 'NOT_FOUND');
+});

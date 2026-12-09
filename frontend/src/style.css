@@ -144,6 +144,9 @@ kbd { padding: 3px 6px; border: 1px solid #d5dbe7; border-radius: 5px; color: #8
 .upload-control input { display: none; }
 .speedtest-preview, .speedtest-detail img { display: block; width: min(100%, 420px); max-height: 300px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #f7f9fc; }
 .speedtest-detail { display: grid; gap: 10px; margin: 16px 0; color: var(--navy-deep); font-size: 12px; }
+.upload-file-name { color: var(--muted); font-size: 11px; }
+.admin-speedtest { display: grid; gap: 6px; margin-top: 8px; }
+.admin-speedtest img { display: block; width: 96px; height: 64px; object-fit: cover; border: 1px solid var(--line); border-radius: 7px; background: #f7f9fc; }
 .detail-noise { margin: -5px 0 17px; color: var(--muted); font-size: 12px; }
 .place-reviews { display: grid; gap: 14px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
 .review-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

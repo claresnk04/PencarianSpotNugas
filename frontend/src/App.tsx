@@ -82,6 +82,7 @@ function AppContent({ session, setSession, notify, toast, setToast, onLogout, on
         <Route path="/login"      element={<LoginPage onLogin={onLogin} notify={notify} />} />
         <Route path="/register"   element={<RegisterPage notify={notify} />} />
         <Route path="/kontribusi" element={<ContributionPage session={session} notify={notify} />} />
+        <Route path="/kontribusi/:id" element={<ContributionPage session={session} notify={notify} />} />
         <Route path="/status"     element={<StatusPage session={session} />} />
         <Route path="/admin"      element={<AdminPage session={session} notify={notify} />} />
         <Route path="*"           element={<Navigate to="/" replace />} />

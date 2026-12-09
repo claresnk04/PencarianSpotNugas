@@ -5,6 +5,8 @@ import { ApiRequestError } from '../types';
 const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.PROD ? '/api/v1' : 'http://localhost:3000/api/v1');
 
 export function getAssetUrl(path: string) {
+  if (/^https?:\/\//i.test(path)) return path;
+  if (API_BASE.startsWith('/')) return path.startsWith('/') ? path : `${API_BASE}/${path}`;
   return new URL(path, `${API_BASE}/`).toString();
 }
 
@@ -104,6 +106,13 @@ export function createContribution(data: {
   return request<Contribution>('/kontribusi', {
     method: 'POST',
     headers: { 'Idempotency-Key': crypto.randomUUID() },
+    body: JSON.stringify(data),
+  });
+}
+
+export function updateOwnContribution(id: number, data: Parameters<typeof createContribution>[0]) {
+  return request<Contribution>(`/kontribusi/${id}`, {
+    method: 'PATCH',
     body: JSON.stringify(data),
   });
 }

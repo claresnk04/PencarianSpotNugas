@@ -169,7 +169,12 @@ function QueueTable({ queue, onDecision }: { queue: Contribution[]; onDecision: 
                 <small>{item.wifi === null ? 'WiFi belum diketahui' : item.wifi ? 'WiFi tersedia' : 'WiFi tidak tersedia'}</small>
                 {item.fasilitas_lainnya?.length ? <small>{item.fasilitas_lainnya.join(', ')}</small> : null}
                 {item.fasilitas_inklusif?.length ? <small>{item.fasilitas_inklusif.length} fasilitas inklusif</small> : null}
-                {item.foto_speedtest && <a className="text-link" href={getAssetUrl(item.foto_speedtest)} target="_blank" rel="noreferrer">Lihat foto speedtest</a>}
+                {item.foto_speedtest && (
+                  <div className="admin-speedtest">
+                    <img src={getAssetUrl(item.foto_speedtest)} alt={`Foto speedtest ${item.nama_tempat}`} />
+                    <a className="text-link" href={getAssetUrl(item.foto_speedtest)} target="_blank" rel="noreferrer">Buka foto ukuran penuh</a>
+                  </div>
+                )}
               </td>
               <td>{new Date(item.dikirim_pada).toLocaleDateString('id-ID')}</td>
               <td>

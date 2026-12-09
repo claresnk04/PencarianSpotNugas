@@ -308,6 +308,45 @@ function createApp({ db, jwtSecret, jwtTtl = 28800, corsOrigin = '*', uploadDir 
     sendJson(res, 200, success(total ? 'Berhasil mengambil status kontribusi Anda.' : 'Belum ada kontribusi.', rows.map(kontribusiOut), meta(page, limit, total)));
   };
 
+  const updateOwnContribution = async ({ req, res, params, user }) => {
+    const id = Number(params[0]);
+    if (!Number.isSafeInteger(id) || id < 1) throw new ApiError(404, 'NOT_FOUND', 'Kontribusi tidak ditemukan.');
+
+    const out = await q.tx(async (tq) => {
+      const current = await tq.get('SELECT * FROM kontribusi WHERE id=? AND user_id=? AND deleted_at IS NULL', id, user.id);
+      if (!current) throw new ApiError(404, 'NOT_FOUND', 'Kontribusi tidak ditemukan.');
+      if (current.status !== 'REVISION_NEEDED') {
+        throw new ApiError(409, 'STATE_CONFLICT', 'Hanya kontribusi yang diminta revisi yang dapat diperbaiki.');
+      }
+
+      const body = await readBody(req);
+      const previous = {
+        nama_tempat: current.nama_tempat,
+        alamat: current.alamat,
+        colokan_min: current.colokan_min,
+        noise_level: current.noise_level,
+        fasilitas_inklusif: parseInclusive(current.fasilitas_inklusif),
+        wifi: current.wifi === null ? null : Boolean(current.wifi),
+        fasilitas_lainnya: parseFacilities(current.fasilitas_lainnya),
+        foto_speedtest: current.foto_speedtest,
+        lat: current.lat,
+        lng: current.lng,
+      };
+      const payload = validateKontribusi({ ...previous, ...body });
+      const now = new Date().toISOString();
+      await tq.run(`UPDATE kontribusi SET nama_tempat=?,alamat=?,lat=?,lng=?,colokan_min=?,noise_level=?,
+        fasilitas_inklusif=?,wifi=?,fasilitas_lainnya=?,foto_speedtest=?,status='PENDING',
+        catatan_admin=NULL,diproses_oleh=NULL,diproses_pada=NULL,dikirim_pada=?
+        WHERE id=? AND user_id=? AND status='REVISION_NEEDED'`,
+        payload.nama_tempat, payload.alamat, payload.lat, payload.lng, payload.colokan_min,
+        payload.noise_level, payload.fasilitas_inklusif, payload.wifi, payload.fasilitas_lainnya,
+        payload.foto_speedtest, now, id, user.id);
+      return tq.get('SELECT * FROM kontribusi WHERE id=?', id);
+    });
+
+    sendJson(res, 200, success('Kontribusi berhasil diperbaiki dan dikirim ulang untuk ditinjau.', kontribusiOut(out)));
+  };
+
   const listAntrean = async ({ res, query: queryParams }) => {
     const f = {}, where = ['k.deleted_at IS NULL'], args = [];
     const { page, limit } = paging(queryParams, f, 10);
@@ -409,6 +448,7 @@ function createApp({ db, jwtSecret, jwtTtl = 28800, corsOrigin = '*', uploadDir 
     R('GET', /^\/api\/v1\/uploads\/speedtest\/([0-9a-f-]{36})\.(jpg|png|webp)$/, null, getSpeedtest),
     R('POST', /^\/api\/v1\/kontribusi$/, 'ANY', createKontribusi),
     R('GET', /^\/api\/v1\/kontribusi\/saya$/, 'ANY', listKontribusiSaya),
+    R('PATCH', /^\/api\/v1\/kontribusi\/(\d+)$/, 'ANY', updateOwnContribution),
     R('GET', /^\/api\/v1\/admin\/antrean$/, 'ADMIN', listAntrean),
     R('PATCH', /^\/api\/v1\/admin\/antrean\/(\d+)$/, 'ADMIN', patchAntrean),
   ];
