@@ -415,16 +415,19 @@ function createApp({ db, jwtSecret, jwtTtl = 28800, corsOrigin = '*', uploadDir 
     if (!imageIsValid(body.mime_type, data)) fail422('Isi file tidak sesuai format gambar.', { data: 'Unggah file JPEG, PNG, atau WebP yang valid.' });
     const id = crypto.randomUUID();
     const extension = IMAGE_TYPES[body.mime_type];
-    await fs.mkdir(uploadDir, { recursive: true });
-    await fs.writeFile(path.join(uploadDir, `${id}.${extension}`), data, { flag: 'wx', mode: 0o640 });
+    // Disimpan di database (bukan file) agar tetap ada di lingkungan serverless seperti Vercel.
+    await q.run('INSERT INTO upload_foto(id,mime,data,dibuat_pada) VALUES(?,?,?,?)',
+      `${id}.${extension}`, body.mime_type, new Uint8Array(data.buffer, data.byteOffset, data.length), new Date().toISOString());
     sendJson(res, 201, success('Foto speedtest berhasil diunggah.', { foto_speedtest: `/api/v1/uploads/speedtest/${id}.${extension}` }));
   };
 
   const getSpeedtest = async ({ res, params }) => {
     const [id, extension] = params;
     const mime = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[extension];
+    const row = await q.get('SELECT data FROM upload_foto WHERE id=?', `${id}.${extension}`);
     try {
-      const data = await fs.readFile(path.join(uploadDir, `${id}.${extension}`));
+      // Fallback ke file lama di folder uploads (data sebelum foto disimpan di database).
+      const data = row ? Buffer.from(row.data) : await fs.readFile(path.join(uploadDir, `${id}.${extension}`));
       res.writeHead(200, { 'Content-Type': mime, 'Content-Length': data.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
       res.end(data);
     } catch (error) {

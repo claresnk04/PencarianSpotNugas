@@ -137,6 +137,8 @@ test('upload speedtest, filter WiFi/fasilitas, dan publikasi foto saat disetujui
   assert.equal(image.status, 200);
   assert.equal(image.headers.get('content-type'), 'image/png');
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+  // Foto disimpan di database agar persisten di serverless (Vercel), bukan di folder uploads.
+  assert.ok(db.prepare('SELECT id FROM upload_foto WHERE id=?').get(photoPath.split('/').pop()));
 
   const created = await call('POST', '/api/v1/kontribusi', {
     token: user,

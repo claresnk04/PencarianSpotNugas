@@ -30,6 +30,8 @@ const SCHEMA_SQL = `
     dibuat_pada TEXT NOT NULL, diperbarui_pada TEXT NOT NULL,
     UNIQUE(tempat_id, user_id));
   CREATE INDEX IF NOT EXISTS ix_ulasan_tempat ON ulasan(tempat_id, diperbarui_pada DESC, id DESC);
+  CREATE TABLE IF NOT EXISTS upload_foto(
+    id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, dibuat_pada TEXT NOT NULL);
 `;
 
 function openDb(file) {
